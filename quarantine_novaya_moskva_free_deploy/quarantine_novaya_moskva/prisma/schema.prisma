@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Faction {
+  SURVIVOR
+  ZOMBIE
+}
+
+enum ItemType {
+  WEAPON
+  ARMOR
+  MEDICAL
+  RESOURCE
+  MUTAGEN
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  character    Character?
+}
+
+model Character {
+  id         String          @id @default(cuid())
+  userId     String          @unique
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname   String          @unique
+  faction    Faction
+  level      Int             @default(1)
+  xp         Int             @default(0)
+  hp         Int             @default(100)
+  maxHp      Int             @default(100)
+  energy     Int             @default(100)
+  strength   Int             @default(5)
+  agility    Int             @default(5)
+  intellect  Int             @default(5)
+  credits    Int             @default(100)
+  infection  Int             @default(0)
+  locationId String          @default("shelter")
+  createdAt  DateTime        @default(now())
+  inventory  InventoryItem[]
+  messages   ChatMessage[]
+  updatedAt  DateTime        @updatedAt
+}
+
+model Item {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  description String
+  type        ItemType
+  power       Int             @default(0)
+  weight      Int             @default(1)
+  price       Int             @default(0)
+  inventory   InventoryItem[]
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        Item      @relation(fields: [itemId], references: [id])
+  quantity    Int       @default(1)
+
+  @@unique([characterId, itemId])
+}
+
+model GameLocation {
+  id          String @id
+  name        String
+  description String
+  danger      Int
+  x           Int
+  y           Int
+}
+
+model ChatMessage {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  channel     String    @default("world")
+  body        String
+  createdAt   DateTime  @default(now())
+}
+
+model Battle {
+  id         String   @id @default(cuid())
+  locationId String
+  state      Json
+  status     String   @default("ACTIVE")
+  createdAt  DateTime @default(now())
+}
